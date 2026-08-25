@@ -8,7 +8,8 @@
   "scripts": {
     "start": "tsx src/index.tsx",
     "dev": "tsx src/index.tsx",
-    "build": "tsup src/index.tsx --format esm --target node18 --clean",
+    "dev:mock": "tsx src/dev/mock.tsx",
+    "build": "tsup src/index.tsx src/dev/mock.tsx --format esm --target node18 --clean",
     "build:types": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",

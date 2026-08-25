@@ -18,7 +18,7 @@ export class ReadTool implements Tool {
 
   constructor(private readonly opts: ReadToolOptions = {}) {}
 
-  async execute(args: any, _ctx: ExecutionContext): Promise<ToolResult> {
+  async execute(args: any, ctx: ExecutionContext): Promise<ToolResult> {
     try {
       const filePath = requireString(args, 'file_path');
       const stat = await fs.stat(filePath);
@@ -29,7 +29,7 @@ export class ReadTool implements Tool {
       if (stat.size > max) {
         return { content: `file too large: ${stat.size} bytes exceeds limit ${max}`, is_error: true };
       }
-      const content = await fs.readFile(filePath, 'utf8');
+      const content = await fs.readFile(filePath, { encoding: 'utf8', signal: ctx.signal });
       return { content };
     } catch (err) {
       const e = err as Error;

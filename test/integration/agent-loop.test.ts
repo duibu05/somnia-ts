@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { AgentLoop } from '../../src/agent/loop.js';
-import { MockProvider } from '../../src/providers/mock.js';
-import { FakePermissionGate } from '../../src/permission/fake.js';
-import { InMemorySessionStore } from '../../src/session/store.js';
+import { MockProvider } from '../../src/dev/mock/provider.js';
+import { FakePermissionGate } from '../../src/dev/fakes/permission.js';
+import { InMemorySessionStore } from '../../src/dev/fakes/in-memory-session.js';
 import { SimpleContextManager } from '../../src/context/compact.js';
 import { defaultToolRegistry } from '../../src/tools/index.js';
 
@@ -167,5 +167,27 @@ describe('AgentLoop (IT-AL)', () => {
     // We don't strictly require compaction event since the loop may not store messages across runs.
     // Just ensure no crash.
     expect(c.events.length).toBeGreaterThan(0);
+  });
+
+  it('IT-AL-09: malformed or unknown tool calls become error tool results', async () => {
+    const provider = {
+      calls: 0,
+      async *chat() {
+        if (this.calls++ === 0) {
+          yield { kind: 'tool_call' as const, call: { id: 'bad-json', name: 'Read', arguments: '{' } };
+          yield { kind: 'tool_call' as const, call: { id: 'unknown', name: 'Missing', arguments: '{}' } };
+          yield { kind: 'done' as const, finish_reason: 'tool_use' as const };
+          return;
+        }
+        yield { kind: 'text_delta' as const, text: 'recovered' };
+        yield { kind: 'done' as const, finish_reason: 'stop' as const };
+      },
+    } as any;
+    const c = makeLoop({ provider });
+    await c.loop.runOnce({ kind: 'text', content: 'go' } as any);
+    const toolMessages = c.loop.messages.filter(m => m.role === 'tool');
+    expect(toolMessages).toHaveLength(2);
+    expect(toolMessages.every(m => m.is_error)).toBe(true);
+    expect(c.loop.messages.at(-1)).toMatchObject({ role: 'assistant', content: 'recovered' });
   });
 });

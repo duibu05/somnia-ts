@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { SimpleContextManager } from '../../src/context/compact.js';
-import { MockProvider } from '../../src/providers/mock.js';
+import { MockProvider } from '../../src/dev/mock/provider.js';
 
 const sys = { role: 'system' as const, content: 'You are helpful.' };
 

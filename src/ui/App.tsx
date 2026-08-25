@@ -1,4 +1,4 @@
-import React, { useReducer, useState, useEffect } from 'react';
+import React, { useReducer, useState, useEffect, useRef } from 'react';
 import { Box, Text, useInput, useApp } from 'ink';
 import { reducer, initialUiState, type UiState } from './state.js';
 import type { AgentLoop } from '../agent/loop.js';
@@ -30,6 +30,8 @@ export const buildDefaultRegistry = (): CommandRegistry => {
 export const App: React.FC<AppProps> = ({ loop, sessionId, commands }) => {
   const [state, dispatch] = useReducer(reducer, initialUiState);
   const [input, setInput] = useState('');
+  const [activeSessionId, setActiveSessionId] = useState(sessionId);
+  const abortController = useRef<AbortController | null>(null);
   const { exit } = useApp();
   const registry = commands ?? buildDefaultRegistry();
 
@@ -39,7 +41,17 @@ export const App: React.FC<AppProps> = ({ loop, sessionId, commands }) => {
     pushUserMessage: (s) => { dispatch({ type: 'PUSH_USER', content: s }); },
     clear: () => { dispatch({ type: 'CLEAR' }); },
     exit,
-    loadSession: async () => { /* not supported in inline UI */ },
+    loadSession: async (id) => {
+      const messages = await loop.session.resume(id);
+      loop.messages = messages;
+      setActiveSessionId(id);
+      dispatch({ type: 'CLEAR' });
+      for (const message of messages) {
+        if (message.role === 'user') dispatch({ type: 'PUSH_USER', content: message.content });
+        if (message.role === 'assistant' && message.content) dispatch({ type: 'PUSH_ASSISTANT', content: message.content });
+        if (message.role === 'tool') dispatch({ type: 'PUSH_SYSTEM', content: `tool result: ${message.content}` });
+      }
+    },
   };
 
   // Inject our reducer as the loop's sink
@@ -60,7 +72,12 @@ export const App: React.FC<AppProps> = ({ loop, sessionId, commands }) => {
             // ignore for now
           }
           break;
-        case 'tool_call_start':      dispatch({ type: 'TOOL_START', tool: e.call.name, args: JSON.parse(e.call.arguments), toolCallId: e.call.id }); break;
+        case 'tool_call_start': {
+          let args: unknown = e.call.arguments;
+          try { args = JSON.parse(e.call.arguments); } catch { /* Loop will turn this into a tool result. */ }
+          dispatch({ type: 'TOOL_START', tool: e.call.name, args, toolCallId: e.call.id });
+          break;
+        }
         case 'tool_call_end':        dispatch({ type: 'TOOL_END', toolCallId: e.callId, result: e.result }); break;
         case 'permission_request':   dispatch({ type: 'PERMISSION_REQUEST', tool: e.tool, args: e.args }); break;
         case 'compaction':           /* no-op for display */ break;
@@ -88,28 +105,34 @@ export const App: React.FC<AppProps> = ({ loop, sessionId, commands }) => {
     }
     // text → loop
     try {
-      dispatch({ type: 'PUSH_USER', content: parsed.content ?? '' });
       dispatch({ type: 'RUNNING', value: true });
       dispatch({ type: 'STREAMING_APPEND', text: '' }); // start streaming for visibility
-      await loop.runOnce(parsed);
+      const controller = new AbortController();
+      abortController.current = controller;
+      await loop.runOnce(parsed, controller.signal);
       dispatch({ type: 'STREAMING_FINALIZE' });
     } catch (e) {
       dispatch({ type: 'ERROR', error: (e as Error).message });
     } finally {
       dispatch({ type: 'RUNNING', value: false });
+      abortController.current = null;
     }
   };
 
-  useInput((input, key) => {
-    if (key.return) { submit(input); setInput(''); return; }
+  useInput((keyInput, key) => {
+    if (key.return) {
+      void submit(input);
+      setInput('');
+      return;
+    }
     if (key.backspace || key.delete) { setInput(v => v.slice(0, -1)); return; }
-    if (key.ctrl && input === 'c') { exit(); return; }
-    if (input) { setInput(v => v + input); }
+    if (key.ctrl && keyInput === 'c') { abortController.current?.abort(); exit(); return; }
+    if (keyInput) { setInput(v => v + keyInput); }
   });
 
   return (
     <Box flexDirection="column" paddingX={1}>
-      <Text color="gray">Somnia · session <Text color="cyan">{sessionId.slice(0, 8)}</Text> · /help for commands</Text>
+      <Text color="gray">Somnia · session <Text color="cyan">{activeSessionId.slice(0, 8)}</Text> · /help for commands</Text>
       <Box flexDirection="column" marginY={1}>
         {state.history.map(item => {
           if (item.kind === 'user') return <Text key={item.id}><Text color="green">❯ </Text>{item.content}</Text>;

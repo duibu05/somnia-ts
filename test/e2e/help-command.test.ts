@@ -3,7 +3,7 @@ import { spawn } from 'node:child_process';
 
 function runScript(scenario: string, lines: string[]): Promise<string> {
   return new Promise((resolve, reject) => {
-    const child = spawn('node', ['dist/index.js', '--headless', `--mock-scenario=${scenario}`], {
+    const child = spawn('node', ['dist/dev/mock.js', '--headless', `--mock-scenario=${scenario}`], {
       env: { ...process.env, SOMNIA_SESSION_DIR: '/tmp/somnia-e2e-' + Date.now() },
     });
     let out = '';
@@ -18,7 +18,8 @@ function runScript(scenario: string, lines: string[]): Promise<string> {
 
 describe('E2E: Help command', () => {
   it('E2E-13: /help lists commands', async () => {
-    const out = await runScript('default', ['hi', '/help', '/exit']);
-    expect(out).toMatch(/help|exit|tools|compact|clear/i);
+    const out = await runScript('default', ['/help', '/exit']);
+    expect(out).toContain('/help');
+    expect(out).toContain('/exit');
   });
 });

@@ -14,7 +14,7 @@ describe('Config (UT-CFG)', () => {
     expect(defaults.maxIterations).toBe(25);
     expect(defaults.bashTimeoutMs).toBe(30_000);
     expect(defaults.autoAllowTools).toContain('Read');
-    expect(defaults.providerKind).toBe('mock');
+    expect(defaults.providerKind).toBe('openai');
   });
 
   it('UT-CFG-02: loadConfig returns defaults when no env set', () => {
@@ -34,5 +34,35 @@ describe('Config (UT-CFG)', () => {
     process.env.SOMNIA_SESSION_DIR = '/tmp/somnia-test';
     const c = loadConfig();
     expect(c.sessionDir).toBe('/tmp/somnia-test');
+  });
+
+  it('UT-CFG-05: loads an OpenAI-compatible provider from a config file without reading the network', async () => {
+    const { mkdtemp, writeFile, rm } = await import('node:fs/promises');
+    const path = await import('node:path');
+    const os = await import('node:os');
+    const dir = await mkdtemp(path.join(os.tmpdir(), 'somnia-config-'));
+    const configPath = path.join(dir, 'somnia.config.json');
+    try {
+      await writeFile(configPath, JSON.stringify({ providerKind: 'openai', llm: { apiUrl: 'https://llm.example/chat', apiKey: 'file-key', model: 'test-model' } }));
+      const config = loadConfig({ configPath, env: {} });
+      expect(config.providerKind).toBe('openai');
+      expect(config.llm).toEqual({ apiUrl: 'https://llm.example/chat', apiKey: 'file-key', model: 'test-model' });
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('UT-CFG-06: missing real-provider credentials fail before a provider can make a request', async () => {
+    const { mkdtemp, writeFile, rm } = await import('node:fs/promises');
+    const path = await import('node:path');
+    const os = await import('node:os');
+    const dir = await mkdtemp(path.join(os.tmpdir(), 'somnia-config-'));
+    const configPath = path.join(dir, 'somnia.config.json');
+    try {
+      await writeFile(configPath, JSON.stringify({ providerKind: 'openai', llm: { apiUrl: 'https://llm.example/chat', model: 'test-model' } }));
+      expect(() => loadConfig({ configPath, env: {}, requireLlm: true })).toThrow(/apiKey/);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
   });
 });

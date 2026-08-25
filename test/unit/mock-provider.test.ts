@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { MockProvider } from '../../src/providers/mock.js';
+import { MockProvider } from '../../src/dev/mock/provider.js';
 import type { Message } from '../../src/types.js';
 
 async function collect<T>(iter: AsyncIterable<T>): Promise<T[]> {

@@ -2,7 +2,8 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import * as os from 'node:os';
-import { FsSessionStore, InMemorySessionStore, NotFoundError } from '../../src/session/store.js';
+import { FsSessionStore, NotFoundError } from '../../src/session/store.js';
+import { InMemorySessionStore } from '../../src/dev/fakes/in-memory-session.js';
 
 describe('Session Store (UT-S)', () => {
   let dir: string;
@@ -51,5 +52,15 @@ describe('Session Store (UT-S)', () => {
     await store.save([{ role: 'user', content: 'mem' }]);
     const m = await store.load(store.currentId());
     expect(m[0]!.content).toBe('mem');
+  });
+
+  it('UT-S-06: resume loads a session and makes it current for future saves', async () => {
+    const first = new FsSessionStore({ dir });
+    await first.save([{ role: 'user', content: 'saved' }]);
+    const second = new FsSessionStore({ dir });
+    await expect(second.resume(first.currentId())).resolves.toEqual([{ role: 'user', content: 'saved' }]);
+    expect(second.currentId()).toBe(first.currentId());
+    await second.save([{ role: 'user', content: 'continued' }]);
+    await expect(first.load(first.currentId())).resolves.toEqual([{ role: 'user', content: 'continued' }]);
   });
 });

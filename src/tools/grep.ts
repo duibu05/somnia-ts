@@ -18,18 +18,22 @@ export class GrepTool implements Tool {
   };
   requiresPermission = false;
 
-  async execute(args: any, _ctx: ExecutionContext): Promise<ToolResult> {
+  async execute(args: any, ctx: ExecutionContext): Promise<ToolResult> {
     try {
       const pattern = typeof args?.pattern === 'string' && args.pattern ? args.pattern : '';
       if (!pattern) return { content: 'ValidationError: missing required parameter "pattern"', is_error: true };
-      const cwd = typeof args?.cwd === 'string' && args.cwd ? args.cwd : process.cwd();
+      const cwd = typeof args?.cwd === 'string' && args.cwd ? args.cwd : (ctx.cwd ?? process.cwd());
       const include = typeof args?.include === 'string' && args.include ? args.include : null;
 
       const files = await this.walk(cwd, include);
       const out: string[] = [];
       for (const f of files) {
+        if (ctx.signal?.aborted) return { content: 'AbortError: operation aborted', is_error: true };
         let text: string;
-        try { text = await fs.readFile(f, 'utf8'); } catch { continue; }
+        try { text = await fs.readFile(f, { encoding: 'utf8', signal: ctx.signal }); } catch (err) {
+          if (ctx.signal?.aborted) return { content: 'AbortError: operation aborted', is_error: true };
+          continue;
+        }
         const lines = text.split('\n');
         for (let i = 0; i < lines.length; i++) {
           if (lines[i]!.includes(pattern)) {

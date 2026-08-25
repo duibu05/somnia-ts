@@ -6,7 +6,7 @@ import * as os from 'node:os';
 
 function runScriptWith(args: string[], lines: string[]): Promise<string> {
   return new Promise((resolve, reject) => {
-    const child = spawn('node', ['dist/index.js', ...args], {
+    const child = spawn('node', ['dist/dev/mock.js', ...args], {
       env: { ...process.env, SOMNIA_SESSION_DIR: process.env.TEST_SESSION_DIR },
     });
     let out = '';

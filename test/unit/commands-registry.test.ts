@@ -19,7 +19,7 @@ function makeCtx(overrides: any = {}): any {
     ...overrides.session,
   };
   const context = { estimate: () => 42, ...overrides.context };
-  const loop = { messages: [], ...overrides.loop };
+  const loop = { messages: [], clearMessages: () => {}, ...overrides.loop };
   const registry = overrides.registry ?? { names: () => [], all: () => Object.values(H) };
   return { ui, session, context, loop, registry };
 }
@@ -54,13 +54,16 @@ describe('Command handlers', () => {
   it('clear calls ui.clear and deletes session', async () => {
     let cleared = false;
     let deletedId = '';
+    let clearedMessages = false;
     const ctx = makeCtx({
       ui: { clear: () => { cleared = true; } },
       session: { delete: async (id: string) => { deletedId = id; } },
+      loop: { clearMessages: () => { clearedMessages = true; } },
     });
     await H.clear.run('', ctx);
     expect(cleared).toBe(true);
     expect(deletedId).toBe('test-id');
+    expect(clearedMessages).toBe(true);
   });
 
   it('cost reports estimate', () => {

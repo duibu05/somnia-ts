@@ -16,12 +16,15 @@ export class EditTool implements Tool {
   };
   requiresPermission = true;
 
-  async execute(args: any, _ctx: ExecutionContext): Promise<ToolResult> {
+  async execute(args: any, ctx: ExecutionContext): Promise<ToolResult> {
     try {
       const filePath = requireString(args, 'file_path');
       const oldString = requireString(args, 'old_string');
-      const newString = typeof args.new_string === 'string' ? args.new_string : '';
-      const original = await fs.readFile(filePath, 'utf8');
+      if (typeof args?.new_string !== 'string') {
+        return { content: 'ValidationError: missing or invalid required parameter "new_string"', is_error: true };
+      }
+      const newString = args.new_string;
+      const original = await fs.readFile(filePath, { encoding: 'utf8', signal: ctx.signal });
       const occurrences = original.split(oldString).length - 1;
       if (occurrences === 0) {
         return { content: `old_string not found in ${filePath}`, is_error: true };
@@ -30,7 +33,7 @@ export class EditTool implements Tool {
         return { content: `old_string is not unique (appears ${occurrences} times)`, is_error: true };
       }
       const updated = original.replace(oldString, newString);
-      await fs.writeFile(filePath, updated, 'utf8');
+      await fs.writeFile(filePath, updated, { encoding: 'utf8', signal: ctx.signal });
       return { content: `replaced 1 occurrence in ${filePath}` };
     } catch (err) {
       const e = err as Error;

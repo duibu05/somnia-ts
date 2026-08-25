@@ -4,7 +4,7 @@ import * as path from 'node:path';
 
 function runHeadless(scriptScenario: string, lines: string[]): Promise<string> {
   return new Promise((resolve, reject) => {
-    const bin = path.resolve('dist/index.js');
+    const bin = path.resolve('dist/dev/mock.js');
     const child = spawn('node', [bin, '--headless', `--mock-scenario=${scriptScenario}`], {
       env: { ...process.env, SOMNIA_SESSION_DIR: '/tmp/somnia-e2e-' + Date.now() + '-' + Math.random() },
     });

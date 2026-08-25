@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { AgentLoop } from '../../src/agent/loop.js';
-import { MockProvider } from '../../src/providers/mock.js';
-import { FakePermissionGate } from '../../src/permission/fake.js';
-import { InMemorySessionStore } from '../../src/session/store.js';
+import { MockProvider } from '../../src/dev/mock/provider.js';
+import { FakePermissionGate } from '../../src/dev/fakes/permission.js';
+import { InMemorySessionStore } from '../../src/dev/fakes/in-memory-session.js';
 import { SimpleContextManager } from '../../src/context/compact.js';
 
 describe('Compact Integration (IT-CO)', () => {

@@ -85,7 +85,7 @@ export function reducer(state: UiState, action: UiAction): UiState {
     case 'PERMISSION_RESOLVE':
       return { ...state, pendingPermission: undefined };
     case 'CLEAR':
-      return { ...state, history: state.history.slice(0, 0) };
+      return { ...state, history: [], streamingText: '', activeTool: undefined, pendingPermission: undefined, errorMessage: undefined };
     case 'ERROR':
       return { ...state, errorMessage: action.error, running: false };
     case 'RUNNING':

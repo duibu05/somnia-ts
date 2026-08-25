@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { FakePermissionGate } from '../../src/permission/fake.js';
+import { FakePermissionGate } from '../../src/dev/fakes/permission.js';
 import { StdioPermissionGate } from '../../src/permission/gate.js';
 import { Readable } from 'node:stream';
 

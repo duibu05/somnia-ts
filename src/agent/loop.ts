@@ -48,6 +48,10 @@ export class AgentLoop {
   }
 
   async runOnce(input: ParsedInput, signal?: AbortSignal): Promise<void> {
+    // Command dispatch belongs to the caller. Never let a meta command consume
+    // a provider script or become a conversation turn.
+    if (input.kind === 'cmd') return;
+
     // ── text input: append user message ────────────────────────────────
     if (input.kind === 'text') {
       const userMsg: Message = { role: 'user', content: input.content ?? '' };
@@ -90,11 +94,10 @@ export class AgentLoop {
         if (signal?.aborted) return;
         this.sink.emit({ type: 'tool_call_start', call });
 
-        const tool = this.tools.get(call.name);
-        const args = this.safeParseArgs(call.arguments);
-
         let result: ToolResult;
         try {
+          const tool = this.tools.get(call.name);
+          const args = this.safeParseArgs(call.arguments);
           if (tool.requiresPermission) {
             this.sink.emit({ type: 'permission_request', tool: call.name, args });
             const decision: Decision = await this.permission.ask(call.name, args);
@@ -141,6 +144,11 @@ export class AgentLoop {
     await this.safeSave();
     this.sink.emit({ type: 'compaction', beforeTokens: before, afterTokens: after });
     return { before, after };
+  }
+
+  /** Clear the in-memory conversation; persistence is handled by the caller. */
+  clearMessages(): void {
+    this.messages = [];
   }
 
   private async consumeStream(signal?: AbortSignal): Promise<Message> {

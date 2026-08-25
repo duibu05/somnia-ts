@@ -16,11 +16,16 @@ export class GlobTool implements Tool {
   };
   requiresPermission = false;
 
-  async execute(args: any, _ctx: ExecutionContext): Promise<ToolResult> {
+  async execute(args: any, ctx: ExecutionContext): Promise<ToolResult> {
     try {
-      const pattern = typeof args?.pattern === 'string' && args.pattern ? args.pattern : '**/*';
-      const cwd = typeof args?.cwd === 'string' && args.cwd ? args.cwd : process.cwd();
+      if (typeof args?.pattern !== 'string' || !args.pattern) {
+        return { content: 'ValidationError: missing required parameter "pattern"', is_error: true };
+      }
+      if (ctx.signal?.aborted) return { content: 'AbortError: operation aborted', is_error: true };
+      const pattern = args.pattern;
+      const cwd = typeof args?.cwd === 'string' && args.cwd ? args.cwd : (ctx.cwd ?? process.cwd());
       const matches = await fg(pattern, { cwd, dot: false, onlyFiles: true, deep: 5 });
+      if (ctx.signal?.aborted) return { content: 'AbortError: operation aborted', is_error: true };
       const clipped = matches.slice(0, LIMIT);
       const banner = matches.length > clipped.length ? `\n(showing first ${LIMIT} of ${matches.length})` : '';
       return { content: clipped.join('\n') + banner };

@@ -5,6 +5,7 @@ export const clear: CommandHandler = {
   description: 'Clear current session (memory + disk)',
   async run(_args, ctx) {
     await ctx.session.delete(ctx.session.currentId());
+    ctx.loop.clearMessages();
     ctx.ui.clear();
     ctx.ui.pushSystemMessage('session cleared.');
   },

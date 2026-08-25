@@ -16,6 +16,8 @@ export interface SessionStore {
   list(): Promise<{ id: string; updatedAt: string }[]>;
   delete(id: string): Promise<void>;
   currentId(): string;
+  /** Load an existing session and make it the target for future saves. */
+  resume(id: string): Promise<Message[]>;
 }
 
 export class NotFoundError extends Error {
@@ -23,18 +25,20 @@ export class NotFoundError extends Error {
 }
 
 export class FsSessionStore implements SessionStore {
-  private readonly path: string;
-  private readonly id: string;
+  private id: string;
+  private readonly dir: string;
 
   constructor(opts: { dir: string; id?: string }) {
-    fs.mkdir(opts.dir, { recursive: true }).catch(() => {});
+    this.dir = opts.dir;
     this.id = opts.id ?? uuid();
-    this.path = path.join(opts.dir, `${this.id}.json`);
   }
+
+  private get path() { return path.join(this.dir, `${this.id}.json`); }
 
   currentId() { return this.id; }
 
   async save(messages: Message[]): Promise<void> {
+    await fs.mkdir(this.dir, { recursive: true });
     let createdAt: string;
     try {
       const raw = await fs.readFile(this.path, 'utf8');
@@ -54,7 +58,7 @@ export class FsSessionStore implements SessionStore {
   }
 
   async load(id: string): Promise<Message[]> {
-    const p = path.join(path.dirname(this.path), `${id}.json`);
+    const p = path.join(this.dir, `${id}.json`);
     try {
       const raw = await fs.readFile(p, 'utf8');
       const data = JSON.parse(raw) as SessionData;
@@ -65,15 +69,20 @@ export class FsSessionStore implements SessionStore {
     }
   }
 
+  async resume(id: string): Promise<Message[]> {
+    const messages = await this.load(id);
+    this.id = id;
+    return messages;
+  }
+
   async list(): Promise<{ id: string; updatedAt: string }[]> {
-    const dir = path.dirname(this.path);
     let entries: string[];
-    try { entries = await fs.readdir(dir); } catch { return []; }
+    try { entries = await fs.readdir(this.dir); } catch { return []; }
     const out: { id: string; updatedAt: string }[] = [];
     for (const e of entries) {
       if (!e.endsWith('.json') || e.endsWith('.tmp')) continue;
       try {
-        const data = JSON.parse(await fs.readFile(path.join(dir, e), 'utf8')) as SessionData;
+        const data = JSON.parse(await fs.readFile(path.join(this.dir, e), 'utf8')) as SessionData;
         out.push({ id: data.id, updatedAt: data.updatedAt });
       } catch { /* skip corrupt */ }
     }
@@ -81,31 +90,7 @@ export class FsSessionStore implements SessionStore {
   }
 
   async delete(id: string): Promise<void> {
-    const p = path.join(path.dirname(this.path), `${id}.json`);
+    const p = path.join(this.dir, `${id}.json`);
     await fs.unlink(p).catch(() => {});
   }
-}
-
-/** In-memory store — used by tests and as a drop-in replacement. */
-export class InMemorySessionStore implements SessionStore {
-  private sessions = new Map<string, Message[]>();
-  private id = uuid();
-
-  currentId() { return this.id; }
-
-  async save(messages: Message[]): Promise<void> {
-    this.sessions.set(this.id, [...messages]);
-  }
-
-  async load(id: string): Promise<Message[]> {
-    const m = this.sessions.get(id);
-    if (!m) throw new NotFoundError(id);
-    return [...m];
-  }
-
-  async list(): Promise<{ id: string; updatedAt: string }[]> {
-    return Array.from(this.sessions.keys()).filter(Boolean).map(id => ({ id, updatedAt: new Date().toISOString() }));
-  }
-
-  async delete(id: string): Promise<void> { this.sessions.delete(id); }
 }

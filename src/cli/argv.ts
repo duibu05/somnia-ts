@@ -4,7 +4,6 @@ export interface ParsedArgs {
   help: boolean;
   version: boolean;
   resume?: string;
-  mockScenario?: string;
   headless: boolean;
 }
 
@@ -15,7 +14,6 @@ export function parseCli(argv: string[]): ParsedArgs {
       help: { type: 'boolean', short: 'h' },
       version: { type: 'boolean', short: 'v' },
       resume: { type: 'string' },
-      'mock-scenario': { type: 'string' },
       headless: { type: 'boolean', default: false },
     },
     allowPositionals: false,
@@ -25,7 +23,6 @@ export function parseCli(argv: string[]): ParsedArgs {
     help: !!values.help,
     version: !!values.version,
     resume: typeof values.resume === "string" ? values.resume : undefined,
-    mockScenario: typeof values["mock-scenario"] === "string" ? values["mock-scenario"] : undefined,
     headless: !!values.headless,
   };
 }
@@ -40,8 +37,7 @@ Options:
   -h, --help                show this help
   -v, --version             show version
   --resume <id>             resume a past session
-  --mock-scenario <name>    pick a mock provider script (default: default, read, write-deny, compact)
-  --headless                run without Ink UI (use for tests/CI)
+  --headless                run without Ink UI
 
 In-app slash commands:
   /help                     list slash commands
