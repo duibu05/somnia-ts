@@ -11,7 +11,7 @@ async function main() {
   if (args.help) { console.log(printHelp()); return; }
   if (args.version) { console.log(VERSION); return; }
   const cfg = loadConfig({ requireLlm: true });
-  await runCli(args, cfg, new OpenAICompatibleProvider(cfg.llm!));
+  await runCli(cfg, new OpenAICompatibleProvider(cfg.llm!));
 }
 
 main().catch((error) => {

@@ -1,4 +1,4 @@
-import type { Tool, ToolSchema } from '../types.js';
+import type { Tool } from '../types.js';
 import { UnknownToolError } from '../types.js';
 
 /**
@@ -26,16 +26,4 @@ export class ToolRegistry {
   names(): string[] { return [...this.map.keys()]; }
 
   toArray(): Tool[] { return [...this.map.values()]; }
-
-  /** Schema suitable for LLM providers */
-  listForProvider(): ToolSchema[] {
-    return this.toArray().map(t => ({
-      type: 'function',
-      function: {
-        name: t.name,
-        description: t.description,
-        parameters: t.inputSchema,
-      },
-    }));
-  }
 }

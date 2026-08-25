@@ -1,8 +1,5 @@
-import * as os from 'node:os';
 import * as path from 'node:path';
 import * as fs from 'node:fs';
-
-export type ProviderKind = 'openai';
 
 export interface LlmConfig {
   /** Full OpenAI-compatible chat-completions endpoint. */
@@ -16,10 +13,7 @@ export interface Config {
   keepLastN: number;
   maxIterations: number;
   bashTimeoutMs: number;
-  readMaxBytes: number;
-  sessionDir: string;
   autoAllowTools: string[];
-  providerKind: ProviderKind;
   llm?: LlmConfig;
 }
 
@@ -28,21 +22,15 @@ export const defaults: Config = {
   keepLastN: 10,
   maxIterations: 25,
   bashTimeoutMs: 30_000,
-  readMaxBytes: 1_048_576,
-  sessionDir: path.join(os.homedir(), '.somnia', 'sessions'),
-  autoAllowTools: ['Read', 'Glob', 'Grep'],
-  providerKind: 'openai',
+  autoAllowTools: ['Read'],
 };
 
 interface FileConfig {
-  providerKind?: ProviderKind;
   llm?: Partial<LlmConfig>;
   maxTokens?: number;
   keepLastN?: number;
   maxIterations?: number;
   bashTimeoutMs?: number;
-  readMaxBytes?: number;
-  sessionDir?: string;
   autoAllowTools?: string[];
 }
 
@@ -64,10 +52,6 @@ export function loadConfig(opts: { configPath?: string; env?: NodeJS.ProcessEnv;
     }
   }
 
-  if (file.providerKind !== undefined && file.providerKind !== 'openai') {
-    throw new Error(`invalid providerKind in ${configPath}: ${String(file.providerKind)}`);
-  }
-
   const fileLlm = file.llm;
   const apiKey = env.SOMNIA_LLM_API_KEY ?? fileLlm?.apiKey;
   const llm = fileLlm && {
@@ -75,12 +59,10 @@ export function loadConfig(opts: { configPath?: string; env?: NodeJS.ProcessEnv;
     apiKey: apiKey ?? '',
     model: fileLlm.model ?? '',
   };
-  const providerKind = file.providerKind ?? defaults.providerKind;
   if (opts.requireLlm && (!llm?.apiUrl || !llm.apiKey || !llm.model)) {
     throw new Error('openai provider requires llm.apiUrl, llm.apiKey (or SOMNIA_LLM_API_KEY), and llm.model');
   }
 
-  const envSession = env.SOMNIA_SESSION_DIR;
   const envAllow = env.SOMNIA_AUTO_ALLOW;
 
   return {
@@ -89,10 +71,7 @@ export function loadConfig(opts: { configPath?: string; env?: NodeJS.ProcessEnv;
     keepLastN: file.keepLastN ?? defaults.keepLastN,
     maxIterations: file.maxIterations ?? defaults.maxIterations,
     bashTimeoutMs: file.bashTimeoutMs ?? defaults.bashTimeoutMs,
-    readMaxBytes: file.readMaxBytes ?? defaults.readMaxBytes,
-    sessionDir: envSession ?? file.sessionDir ?? defaults.sessionDir,
     autoAllowTools: envAllow ? envAllow.split(',').map(s => s.trim()).filter(Boolean) : (file.autoAllowTools ?? defaults.autoAllowTools),
-    providerKind,
     ...(llm ? { llm } : {}),
   };
 }

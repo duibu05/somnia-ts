@@ -1,5 +1,4 @@
 {
-  "providerKind": "openai",
   "llm": {
     "apiUrl": "https://api.openai.com/v1/chat/completions",
     "apiKey": "replace-with-your-key-or-use-SOMNIA_LLM_API_KEY",

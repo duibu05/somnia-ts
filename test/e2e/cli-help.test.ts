@@ -5,7 +5,7 @@ import * as path from 'node:path';
 function run(args: string[]): Promise<{ stdout: string; stderr: string; code: number | null }> {
   return new Promise((resolve) => {
     const bin = path.resolve('dist/index.js');
-    const child = spawn('node', [bin, ...args], { env: { ...process.env, SOMNIA_SESSION_DIR: '/tmp/somnia-e2e-' + Date.now() } });
+    const child = spawn('node', [bin, ...args], { env: process.env });
     let stdout = '', stderr = '';
     child.stdout.on('data', d => stdout += d);
     child.stderr.on('data', d => stderr += d);

@@ -1,6 +1,5 @@
 import * as fs from 'node:fs/promises';
 import type { Tool, ToolResult, ExecutionContext } from '../types.js';
-import { requireString } from './validate.js';
 
 export interface ReadToolOptions {
   maxBytes?: number;
@@ -20,7 +19,10 @@ export class ReadTool implements Tool {
 
   async execute(args: any, ctx: ExecutionContext): Promise<ToolResult> {
     try {
-      const filePath = requireString(args, 'file_path');
+      if (typeof args?.file_path !== 'string' || !args.file_path) {
+        return { content: 'ValidationError: missing required parameter "file_path"', is_error: true };
+      }
+      const filePath = args.file_path;
       const stat = await fs.stat(filePath);
       if (!stat.isFile()) {
         return { content: `not a file: ${filePath}`, is_error: true };

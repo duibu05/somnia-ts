@@ -2,11 +2,9 @@
  * Somnia CLI — central type definitions.
  *
  * The whole system revolves around Message[].
- * - UI renders it.
  * - Agent Loop mutates it.
  * - Provider consumes it.
  * - Tools produce results appended to it.
- * - Session Store serializes it.
  */
 
 // ─── Messages ────────────────────────────────────────────────────────────────
@@ -70,16 +68,6 @@ export interface Tool {
   execute(args: any, ctx: ExecutionContext): Promise<ToolResult>;
 }
 
-// JSON-Schema for Provider (OpenAI/Anthropic compatible tool format)
-export interface ToolSchema {
-  type: 'function';
-  function: {
-    name: string;
-    description: string;
-    parameters: JSONSchema;
-  };
-}
-
 // ─── Provider ────────────────────────────────────────────────────────────────
 
 export type StreamEvent =
@@ -102,7 +90,7 @@ export interface Provider {
   ): AsyncIterable<StreamEvent>;
 }
 
-// ─── Agent Loop events (to UI) ───────────────────────────────────────────────
+// ─── Agent Loop events (to terminal host) ────────────────────────────────────
 
 export type LoopEvent =
   | { type: 'text_delta'; text: string }
@@ -125,15 +113,6 @@ export interface PermissionGate {
   ask(toolName: string, args: any): Promise<Decision>;
 }
 
-// ─── Commands ─────────────────────────────────────────────────────────────────
-
-export interface ParsedInput {
-  kind: 'text' | 'cmd';
-  content?: string;   // when kind === 'text'
-  name?: string;      // when kind === 'cmd'
-  args?: string;      // when kind === 'cmd'
-}
-
 // ─── Errors ───────────────────────────────────────────────────────────────────
 
 export class ToolError extends Error {
@@ -141,10 +120,6 @@ export class ToolError extends Error {
     super(message);
     this.name = 'ToolError';
   }
-}
-
-export class ValidationError extends ToolError {
-  constructor(message: string) { super(message, 'VALIDATION'); this.name = 'ValidationError'; }
 }
 
 export class UnknownToolError extends ToolError {

@@ -23,7 +23,7 @@ export class StdioPermissionGate implements PermissionGate {
   constructor(opts: StdioGateOptions = {}) {
     this.stdin = opts.stdin ?? process.stdin;
     this.out = opts.stdout === false ? false : (opts.stdout ?? process.stderr);
-    this.autoAllow = new Set(opts.autoAllow ?? ['Read', 'Glob', 'Grep']);
+    this.autoAllow = new Set(opts.autoAllow ?? ['Read']);
   }
 
   async ask(toolName: string, args: any): Promise<Decision> {
